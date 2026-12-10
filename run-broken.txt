@@ -13,28 +13,13 @@ tests/test_purchase.py::test_purchase_one_seat FAILED                    [100%]
 ____________________________ test_purchase_one_seat ____________________________
 
     def test_purchase_one_seat():
-        client = httpx.Client(base_url=BASE_URL)
-        uid = uuid.uuid4().hex[:8]
-        email = f"student+{uid}@kvyt.local"
-        password = f"Passw0rd!_{uid}"
+        client = new_customer()
         booking_id = None
     
         try:
-            # 1. Реєстрація та логін нового користувача
-            r = client.post("/auth/register", json={"email": email, "password": password, "full_name": f"Student {uid}"})
-            assert r.status_code == 201
+            session_id, seat = free_seat(client)
     
-            r = client.post("/auth/login", json={"email": email, "password": password})
-            assert r.status_code == 200
-            client.headers["Authorization"] = "Bearer " + r.json()["access_token"]
-    
-            # 2. Подія → сеанс → вільне місце
-            event_id = client.get("/events").json()["items"][0]["id"]
-            session_id = client.get(f"/events/{event_id}/sessions").json()[0]["id"]
-            seats = client.get(f"/sessions/{session_id}/seats").json()["seats"]
-            seat = next(place for place in seats if place["state"] == "available")
-    
-            # 3. Бронь
+            # 1. Бронь
             r = client.post("/bookings", json={"session_id": session_id, "seat_ids": [seat["id"]]})
             assert r.status_code == 201
             booking = r.json()
@@ -43,7 +28,7 @@ ____________________________ test_purchase_one_seat ____________________________
 >           assert booking["total_uah"] == seat["price_uah"]
 E           assert 600 == 900
 
-tests/test_purchase.py:35: AssertionError
+tests/test_purchase.py:17: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_purchase.py::test_purchase_one_seat - assert 600 == 900
-========================= 1 failed, 2 passed in 10.26s =========================
+========================= 1 failed, 2 passed in 9.26s ==========================
